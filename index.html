@@ -1,0 +1,1172 @@
+<!doctype html>
+<html lang="en" class="dark">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Lumina POS - Bookstore Edition</title>
+
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script>
+      tailwind.config = {
+        darkMode: "class",
+        theme: {
+          extend: {
+            colors: {
+              primary: "#6366f1", // Indigo 500
+              secondary: "#a855f7", // Purple 500
+              dark: {
+                900: "#0f172a", // Slate 900
+                800: "#1e293b", // Slate 800
+                700: "#334155", // Slate 700
+              },
+            },
+            fontFamily: {
+              sans: ["Inter", "sans-serif"],
+            },
+          },
+        },
+      };
+    </script>
+
+    <!-- Google Fonts -->
+    <link
+      href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap"
+      rel="stylesheet"
+    />
+
+    <!-- FontAwesome -->
+    <link
+      rel="stylesheet"
+      href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css"
+    />
+
+    <!-- Dexie.js -->
+    <script src="https://unpkg.com/dexie@latest/dist/dexie.js"></script>
+
+    <style>
+      body {
+        font-family: "Inter", sans-serif;
+      }
+
+      /* Glassmorphism */
+      .glass {
+        background: rgba(30, 41, 59, 0.7);
+        backdrop-filter: blur(10px);
+        -webkit-backdrop-filter: blur(10px);
+        border: 1px solid rgba(255, 255, 255, 0.05);
+      }
+
+      /* Scrollbar */
+      ::-webkit-scrollbar {
+        width: 8px;
+        height: 8px;
+      }
+      ::-webkit-scrollbar-track {
+        background: #0f172a;
+      }
+      ::-webkit-scrollbar-thumb {
+        background: #334155;
+        border-radius: 4px;
+      }
+      ::-webkit-scrollbar-thumb:hover {
+        background: #475569;
+      }
+
+      /* Animations */
+      .fade-in {
+        animation: fadeIn 0.3s ease-in-out;
+      }
+      @keyframes fadeIn {
+        from {
+          opacity: 0;
+          transform: translateY(10px);
+        }
+        to {
+          opacity: 1;
+          transform: translateY(0);
+        }
+      }
+
+      .hide-scrollbar::-webkit-scrollbar {
+        display: none;
+      }
+      .hide-scrollbar {
+        -ms-overflow-style: none;
+        scrollbar-width: none;
+      }
+    </style>
+  </head>
+  <body
+    class="bg-dark-900 text-gray-100 h-screen flex overflow-hidden selection:bg-primary selection:text-white"
+  >
+    <!-- Sidebar -->
+    <aside
+      class="w-64 bg-dark-800 border-r border-dark-700 flex flex-col transition-all duration-300 z-20 hidden md:flex"
+      id="sidebar"
+    >
+      <div class="p-6 flex items-center gap-3 border-b border-dark-700">
+        <div
+          class="w-10 h-10 rounded-xl bg-gradient-to-br from-primary to-secondary flex items-center justify-center shadow-lg shadow-primary/20"
+        >
+          <i class="fa-solid fa-book-open text-white text-lg"></i>
+        </div>
+        <div>
+          <h1 class="font-bold text-xl tracking-wide">
+            Lumina<span class="text-primary">POS</span>
+          </h1>
+          <p class="text-xs text-gray-400">Bookstore Edition</p>
+        </div>
+      </div>
+
+      <nav class="flex-1 overflow-y-auto py-6 px-3 space-y-2">
+        <button
+          onclick="router('dashboard')"
+          class="nav-item w-full flex items-center gap-3 px-4 py-3 rounded-xl text-gray-400 hover:text-white hover:bg-dark-700 transition-all group active-nav"
+          id="nav-dashboard"
+        >
+          <i
+            class="fa-solid fa-chart-pie w-5 group-hover:text-primary transition-colors"
+          ></i>
+          <span class="font-medium">Dashboard</span>
+        </button>
+        <button
+          onclick="router('pos')"
+          class="nav-item w-full flex items-center gap-3 px-4 py-3 rounded-xl text-gray-400 hover:text-white hover:bg-dark-700 transition-all group"
+          id="nav-pos"
+        >
+          <i
+            class="fa-solid fa-cash-register w-5 group-hover:text-secondary transition-colors"
+          ></i>
+          <span class="font-medium">POS Terminal</span>
+        </button>
+        <button
+          onclick="router('inventory')"
+          class="nav-item w-full flex items-center gap-3 px-4 py-3 rounded-xl text-gray-400 hover:text-white hover:bg-dark-700 transition-all group"
+          id="nav-inventory"
+        >
+          <i
+            class="fa-solid fa-boxes-stacked w-5 group-hover:text-amber-400 transition-colors"
+          ></i>
+          <span class="font-medium">Inventory</span>
+        </button>
+        <!-- Procurement Section -->
+        <div
+          class="mt-4 mb-2 px-4 text-xs font-semibold text-gray-500 uppercase tracking-wider"
+        >
+          Procurement
+        </div>
+        <button
+          onclick="router('suppliers')"
+          class="nav-item w-full flex items-center gap-3 px-4 py-3 rounded-xl text-gray-400 hover:text-white hover:bg-dark-700 transition-all group"
+          id="nav-suppliers"
+        >
+          <i
+            class="fa-solid fa-user-tie w-5 group-hover:text-emerald-400 transition-colors"
+          ></i>
+          <span class="font-medium">Authors / Suppliers</span>
+        </button>
+        <button
+          onclick="router('purchases')"
+          class="nav-item w-full flex items-center gap-3 px-4 py-3 rounded-xl text-gray-400 hover:text-white hover:bg-dark-700 transition-all group"
+          id="nav-purchases"
+        >
+          <i
+            class="fa-solid fa-truck-fast w-5 group-hover:text-blue-400 transition-colors"
+          ></i>
+          <span class="font-medium">Purchase Orders</span>
+        </button>
+
+        <!-- Reports Section -->
+        <div
+          class="mt-4 mb-2 px-4 text-xs font-semibold text-gray-500 uppercase tracking-wider"
+        >
+          Analytics
+        </div>
+        <button
+          onclick="router('reports')"
+          class="nav-item w-full flex items-center gap-3 px-4 py-3 rounded-xl text-gray-400 hover:text-white hover:bg-dark-700 transition-all group"
+          id="nav-reports"
+        >
+          <i
+            class="fa-solid fa-chart-line w-5 group-hover:text-rose-400 transition-colors"
+          ></i>
+          <span class="font-medium">Reports</span>
+        </button>
+      </nav>
+
+      <div class="p-4 border-t border-dark-700">
+        <button
+          onclick="exportData()"
+          class="w-full flex items-center justify-center gap-2 px-4 py-2 border border-dark-600 rounded-lg text-sm text-gray-400 hover:bg-dark-700 hover:text-white transition-all"
+        >
+          <i class="fa-solid fa-download"></i> Backup Data
+        </button>
+        <div class="mt-4 flex items-center gap-3 px-2">
+          <div
+            class="w-8 h-8 rounded-full bg-dark-700 flex items-center justify-center text-xs"
+          >
+            <i class="fa-solid fa-user"></i>
+          </div>
+          <div class="flex-1">
+            <p class="text-sm font-medium">Admin User</p>
+            <p class="text-xs text-gray-500">Online</p>
+          </div>
+        </div>
+      </div>
+    </aside>
+
+    <!-- Main Content -->
+    <main
+      class="flex-1 flex flex-col h-full overflow-hidden bg-dark-900 relative"
+    >
+      <!-- Header for mobile -->
+      <header
+        class="md:hidden flex items-center justify-between p-4 bg-dark-800 border-b border-dark-700"
+      >
+        <div class="flex items-center gap-2">
+          <div
+            class="w-8 h-8 rounded-lg bg-gradient-to-br from-primary to-secondary flex items-center justify-center"
+          >
+            <i class="fa-solid fa-book-open text-white text-xs"></i>
+          </div>
+          <h1 class="font-bold text-lg">Lumina</h1>
+        </div>
+        <button
+          onclick="toggleSidebar()"
+          class="text-gray-400 hover:text-white"
+          aria-label="Toggle sidebar"
+        >
+          <i class="fa-solid fa-bars text-xl"></i>
+        </button>
+      </header>
+
+      <!-- Views Container -->
+      <div id="app-container" class="flex-1 overflow-auto p-4 md:p-8 relative">
+        <!-- Dynamic Content Injected Here -->
+
+        <!-- Dashboard View -->
+        <div id="view-dashboard" class="view-section fade-in">
+          <div class="mb-8 flex items-end justify-between">
+            <div>
+              <h2 class="text-3xl font-bold text-white mb-2">
+                Dashboard Overview
+              </h2>
+              <p class="text-gray-400">
+                Welcome back! Here's what's happening today.
+              </p>
+            </div>
+            <div class="text-right hidden sm:block">
+              <p class="text-sm text-gray-400" id="current-date">
+                Fetching date...
+              </p>
+              <p class="text-xl font-mono text-primary" id="current-time">
+                --:--
+              </p>
+            </div>
+          </div>
+
+          <!-- Stats Grid -->
+          <div
+            class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6 mb-8"
+          >
+            <!-- Total Sales -->
+            <div class="glass p-6 rounded-2xl relative overflow-hidden group">
+              <div
+                class="absolute -right-6 -top-6 w-24 h-24 bg-primary/10 rounded-full group-hover:scale-150 transition-transform duration-500"
+              ></div>
+              <div class="relative z-10">
+                <div class="flex items-center justify-between mb-4">
+                  <div
+                    class="w-10 h-10 rounded-lg bg-primary/20 text-primary flex items-center justify-center"
+                  >
+                    <i class="fa-solid fa-sack-dollar text-lg"></i>
+                  </div>
+                  <span
+                    class="text-xs font-semibold text-emerald-400 bg-emerald-400/10 px-2 py-1 rounded-full"
+                    >+12%</span
+                  >
+                </div>
+                <h3 class="text-gray-400 text-sm font-medium mb-1">
+                  Total Sales Today
+                </h3>
+                <p
+                  class="text-3xl font-bold text-white tracking-tight"
+                  id="dash-total-sales"
+                >
+                  Rs. 0.00
+                </p>
+              </div>
+            </div>
+
+            <!-- Books Sold -->
+            <div class="glass p-6 rounded-2xl relative overflow-hidden group">
+              <div
+                class="absolute -right-6 -top-6 w-24 h-24 bg-secondary/10 rounded-full group-hover:scale-150 transition-transform duration-500"
+              ></div>
+              <div class="relative z-10">
+                <div class="flex items-center justify-between mb-4">
+                  <div
+                    class="w-10 h-10 rounded-lg bg-secondary/20 text-secondary flex items-center justify-center"
+                  >
+                    <i class="fa-solid fa-book text-lg"></i>
+                  </div>
+                </div>
+                <h3 class="text-gray-400 text-sm font-medium mb-1">
+                  Books Sold Today
+                </h3>
+                <p
+                  class="text-3xl font-bold text-white tracking-tight"
+                  id="dash-books-sold"
+                >
+                  0
+                </p>
+              </div>
+            </div>
+
+            <!-- Low Stock -->
+            <div class="glass p-6 rounded-2xl relative overflow-hidden group">
+              <div
+                class="absolute -right-6 -top-6 w-24 h-24 bg-rose-500/10 rounded-full group-hover:scale-150 transition-transform duration-500"
+              ></div>
+              <div class="relative z-10">
+                <div class="flex items-center justify-between mb-4">
+                  <div
+                    class="w-10 h-10 rounded-lg bg-rose-500/20 text-rose-500 flex items-center justify-center"
+                  >
+                    <i class="fa-solid fa-triangle-exclamation text-lg"></i>
+                  </div>
+                </div>
+                <h3 class="text-gray-400 text-sm font-medium mb-1">
+                  Low Stock Alerts
+                </h3>
+                <p
+                  class="text-3xl font-bold text-white tracking-tight"
+                  id="dash-low-stock"
+                >
+                  0
+                </p>
+              </div>
+            </div>
+
+            <!-- Total Inventory Value -->
+            <div class="glass p-6 rounded-2xl relative overflow-hidden group">
+              <div
+                class="absolute -right-6 -top-6 w-24 h-24 bg-amber-500/10 rounded-full group-hover:scale-150 transition-transform duration-500"
+              ></div>
+              <div class="relative z-10">
+                <div class="flex items-center justify-between mb-4">
+                  <div
+                    class="w-10 h-10 rounded-lg bg-amber-500/20 text-amber-500 flex items-center justify-center"
+                  >
+                    <i class="fa-solid fa-vault text-lg"></i>
+                  </div>
+                </div>
+                <h3 class="text-gray-400 text-sm font-medium mb-1">
+                  Inventory Value
+                </h3>
+                <p
+                  class="text-3xl font-bold text-white tracking-tight"
+                  id="dash-inventory-value"
+                >
+                  Rs. 0.00
+                </p>
+              </div>
+            </div>
+          </div>
+
+          <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
+            <!-- Recent Sales -->
+            <div class="glass rounded-2xl border border-dark-700/50 p-6">
+              <h3 class="text-lg font-bold text-white mb-4">Recent Sales</h3>
+              <div class="overflow-x-auto">
+                <table class="w-full text-left border-collapse">
+                  <thead>
+                    <tr class="text-gray-400 text-xs border-b border-dark-700">
+                      <th class="p-3 font-medium">ID</th>
+                      <th class="p-3 font-medium">Type</th>
+                      <th class="p-3 font-medium">Amount</th>
+                      <th class="p-3 font-medium text-right">Time</th>
+                    </tr>
+                  </thead>
+                  <tbody id="dash-recent-sales-body" class="text-sm">
+                    <!-- Populated by JS -->
+                    <tr>
+                      <td colspan="4" class="p-4 text-center text-gray-500">
+                        Loading...
+                      </td>
+                    </tr>
+                  </tbody>
+                </table>
+              </div>
+            </div>
+
+            <!-- Low Stock List -->
+            <div class="glass rounded-2xl border border-dark-700/50 p-6">
+              <h3
+                class="text-lg font-bold text-white mb-4 flex items-center gap-2"
+              >
+                <i class="fa-solid fa-circle-exclamation text-rose-500"></i> Low
+                Stock Items
+              </h3>
+              <div class="overflow-x-auto">
+                <table class="w-full text-left border-collapse">
+                  <thead>
+                    <tr class="text-gray-400 text-xs border-b border-dark-700">
+                      <th class="p-3 font-medium">Book Title</th>
+                      <th class="p-3 font-medium">Author</th>
+                      <th class="p-3 font-medium text-right">Qty</th>
+                    </tr>
+                  </thead>
+                  <tbody id="dash-low-stock-body" class="text-sm">
+                    <!-- Populated by JS -->
+                    <tr>
+                      <td colspan="3" class="p-4 text-center text-gray-500">
+                        Loading...
+                      </td>
+                    </tr>
+                  </tbody>
+                </table>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- POS View -->
+        <div
+          id="view-pos"
+          class="view-section hidden fade-in h-full flex flex-col"
+        >
+          <div class="flex flex-col lg:flex-row gap-6 h-full">
+            <!-- Product Section -->
+            <div class="lg:w-2/3 flex flex-col gap-4 h-full overflow-hidden">
+              <!-- Search Bar -->
+              <div
+                class="glass p-4 rounded-xl flex items-center gap-4 shrink-0"
+              >
+                <div class="relative flex-1">
+                  <i
+                    class="fa-solid fa-search absolute left-4 top-1/2 -translate-y-1/2 text-gray-400"
+                  ></i>
+                  <input
+                    type="text"
+                    id="pos-search"
+                    aria-label="Search books"
+                    placeholder="Search by book name, ISBN, or author..."
+                    class="w-full bg-dark-800 border border-dark-700 rounded-lg pl-12 pr-4 py-3 text-white focus:outline-none focus:border-primary focus:ring-1 focus:ring-primary transition-all"
+                  />
+                </div>
+                <div class="flex gap-2">
+                  <button
+                    onclick="filterPosCategory('all')"
+                    class="px-4 py-2 rounded-lg bg-primary text-white text-sm font-medium hover:bg-primary-600 transition-colors"
+                  >
+                    All
+                  </button>
+                  <button
+                    onclick="filterPosCategory('Education')"
+                    class="px-4 py-2 rounded-lg bg-dark-700 text-gray-300 text-sm font-medium hover:bg-dark-600 transition-colors"
+                  >
+                    Edu
+                  </button>
+                  <button
+                    onclick="filterPosCategory('Fiction')"
+                    class="px-4 py-2 rounded-lg bg-dark-700 text-gray-300 text-sm font-medium hover:bg-dark-600 transition-colors"
+                  >
+                    Fic
+                  </button>
+                </div>
+              </div>
+
+              <!-- Product Grid -->
+              <div
+                id="pos-product-grid"
+                class="grid grid-cols-2 md:grid-cols-3 xl:grid-cols-4 gap-4 overflow-y-auto pb-4 pr-2"
+              >
+                <!-- Products populated by JS -->
+              </div>
+            </div>
+
+            <!-- Cart Section -->
+            <div
+              class="lg:w-1/3 glass rounded-2xl flex flex-col h-full overflow-hidden border border-dark-700"
+            >
+              <!-- Cart Header -->
+              <div
+                class="p-4 border-b border-dark-700 bg-dark-800/50 backdrop-blur-sm"
+              >
+                <div class="flex justify-between items-center mb-4">
+                  <h3 class="font-bold text-lg text-white">Current Order</h3>
+                  <button
+                    onclick="clearCart()"
+                    class="text-rose-400 hover:text-rose-300 text-sm font-medium transition-colors"
+                    aria-label="Clear cart"
+                  >
+                    <i class="fa-solid fa-trash-can mr-1"></i> Clear
+                  </button>
+                </div>
+                <!-- Sale Type Switch -->
+                <div
+                  class="flex bg-dark-900 rounded-lg p-1 border border-dark-700"
+                >
+                  <button
+                    onclick="setSaleType('retail')"
+                    id="btn-retail"
+                    class="flex-1 py-1.5 text-sm font-medium rounded-md text-white bg-primary shadow-sm transition-all"
+                  >
+                    Retail
+                  </button>
+                  <button
+                    onclick="setSaleType('wholesale')"
+                    id="btn-wholesale"
+                    class="flex-1 py-1.5 text-sm font-medium rounded-md text-gray-400 hover:text-white transition-all"
+                  >
+                    Wholesale
+                  </button>
+                </div>
+              </div>
+
+              <!-- Cart Items -->
+              <div
+                class="flex-1 overflow-y-auto p-4 space-y-3"
+                id="pos-cart-items"
+              >
+                <!-- Cart Items populated by JS -->
+                <div
+                  class="flex flex-col items-center justify-center h-full text-gray-500"
+                >
+                  <i
+                    class="fa-solid fa-basket-shopping text-4xl mb-3 opacity-30"
+                  ></i>
+                  <p>Cart is empty</p>
+                </div>
+              </div>
+
+              <!-- Cart Footer -->
+              <div class="p-4 bg-dark-800 border-t border-dark-700 mt-auto">
+                <div class="space-y-2 mb-4">
+                  <div class="flex justify-between text-gray-400 text-sm">
+                    <span>Subtotal</span>
+                    <span id="cart-subtotal">Rs. 0.00</span>
+                  </div>
+                  <div
+                    class="flex justify-between text-gray-400 text-sm items-center"
+                  >
+                    <span>Discount (Rs.)</span>
+                    <!-- Changed from % to amount for simplicity per user requirements allowing fixed amount -->
+                    <input
+                      type="number"
+                      id="cart-discount"
+                      aria-label="Cart discount amount"
+                      value="0"
+                      min="0"
+                      class="w-20 bg-dark-900 border border-dark-700 rounded px-2 py-1 text-right text-white focus:outline-none focus:border-primary text-sm"
+                    />
+                  </div>
+                  <div
+                    class="flex justify-between text-white font-bold text-xl pt-2 border-t border-dark-700"
+                  >
+                    <span>Total</span>
+                    <span id="cart-total" class="text-primary">Rs. 0.00</span>
+                  </div>
+                </div>
+                <button
+                  onclick="processCheckout()"
+                  class="w-full bg-gradient-to-r from-primary to-secondary hover:from-primary-600 hover:to-secondary-600 text-white font-bold py-3 rounded-xl shadow-lg shadow-primary/20 transition-all transform active:scale-95 flex items-center justify-center gap-2"
+                >
+                  <i class="fa-solid fa-check"></i> Complete Sale
+                </button>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Inventory View -->
+        <div id="view-inventory" class="view-section hidden fade-in">
+          <div class="flex justify-between items-center mb-6">
+            <div>
+              <h2 class="text-3xl font-bold text-white mb-1">Inventory</h2>
+              <p class="text-gray-400">Manage your book collection.</p>
+            </div>
+            <button
+              onclick="openModal('modal-add-book')"
+              class="bg-primary hover:bg-primary-600 text-white px-5 py-2.5 rounded-lg flex items-center gap-2 font-medium transition-all shadow-lg shadow-primary/20"
+            >
+              <i class="fa-solid fa-plus"></i> Add New Book
+            </button>
+          </div>
+
+          <div class="glass rounded-2xl border border-dark-700 overflow-hidden">
+            <div
+              class="p-4 border-b border-dark-700 flex flex-wrap gap-4 justify-between bg-dark-800/50"
+            >
+              <div class="relative w-full md:w-96">
+                <i
+                  class="fa-solid fa-search absolute left-3 top-1/2 -translate-y-1/2 text-gray-500"
+                ></i>
+                <input
+                  type="text"
+                  id="inventory-search"
+                  aria-label="Search inventory"
+                  placeholder="Search inventory..."
+                  class="w-full bg-dark-900 border border-dark-700 rounded-lg pl-10 pr-4 py-2 text-white focus:outline-none focus:border-primary focus:ring-1 focus:ring-primary text-sm"
+                />
+              </div>
+            </div>
+            <div class="overflow-x-auto">
+              <table class="w-full text-left border-collapse">
+                <thead
+                  class="bg-dark-800 text-gray-400 text-xs uppercase tracking-wider"
+                >
+                  <tr>
+                    <th class="p-4">Title / ISBN</th>
+                    <th class="p-4">Author</th>
+                    <th class="p-4">Category</th>
+                    <th class="p-4 text-right">Cost</th>
+                    <th class="p-4 text-right">Retail Price</th>
+                    <th class="p-4 text-right">Wholesale</th>
+                    <th class="p-4 text-center">Stock</th>
+                    <th class="p-4 text-center">Actions</th>
+                  </tr>
+                </thead>
+                <tbody
+                  id="inventory-table-body"
+                  class="text-sm divide-y divide-dark-700"
+                >
+                  <!-- Populated by JS -->
+                </tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+
+        <!-- Authors/Suppliers View -->
+        <div id="view-suppliers" class="view-section hidden fade-in">
+          <div class="flex justify-between items-center mb-6">
+            <div>
+              <h2 class="text-3xl font-bold text-white mb-1">
+                Authors & Suppliers
+              </h2>
+              <p class="text-gray-400">Manage author contacts and details.</p>
+            </div>
+            <button
+              onclick="openModal('modal-add-author')"
+              class="bg-secondary hover:bg-secondary-600 text-white px-5 py-2.5 rounded-lg flex items-center gap-2 font-medium transition-all shadow-lg shadow-secondary/20"
+            >
+              <i class="fa-solid fa-user-plus"></i> Add Author
+            </button>
+          </div>
+
+          <div
+            class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6"
+            id="authors-grid"
+          >
+            <!-- Populated by JS -->
+          </div>
+        </div>
+
+        <!-- Purchases View -->
+        <div id="view-purchases" class="view-section hidden fade-in">
+          <div class="flex justify-between items-center mb-6">
+            <div>
+              <h2 class="text-3xl font-bold text-white mb-1">
+                Purchase Orders
+              </h2>
+              <p class="text-gray-400">Track stock purchases from authors.</p>
+            </div>
+            <button
+              onclick="openModal('modal-add-purchase')"
+              class="bg-emerald-500 hover:bg-emerald-600 text-white px-5 py-2.5 rounded-lg flex items-center gap-2 font-medium transition-all shadow-lg shadow-emerald-500/20"
+            >
+              <i class="fa-solid fa-cart-shopping"></i> New Purchase
+            </button>
+          </div>
+
+          <div class="glass rounded-2xl border border-dark-700 overflow-hidden">
+            <div class="overflow-x-auto">
+              <table class="w-full text-left border-collapse">
+                <thead
+                  class="bg-dark-800 text-gray-400 text-xs uppercase tracking-wider"
+                >
+                  <tr>
+                    <th class="p-4">Date</th>
+                    <th class="p-4">Author / Supplier</th>
+                    <th class="p-4">Items</th>
+                    <th class="p-4 text-right">Total Cost</th>
+                    <th class="p-4 text-center">Actions</th>
+                  </tr>
+                </thead>
+                <tbody
+                  id="purchases-table-body"
+                  class="text-sm divide-y divide-dark-700"
+                >
+                  <!-- Populated by JS -->
+                </tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+
+        <!-- Reports View -->
+        <div id="view-reports" class="view-section hidden fade-in">
+          <div class="mb-8">
+            <h2 class="text-3xl font-bold text-white mb-2">
+              Reports & Analytics
+            </h2>
+            <p class="text-gray-400">Analyze your business performance.</p>
+          </div>
+
+          <div class="glass p-6 rounded-2xl mb-8">
+            <div class="flex flex-wrap items-end gap-4">
+              <div>
+                <label class="block text-gray-400 text-sm mb-1" for="report-date"
+                  >Date Range</label
+                >
+                <input
+                  type="date"
+                  id="report-date"
+                  class="bg-dark-900 border border-dark-700 rounded-lg px-3 py-2 text-white focus:outline-none focus:border-primary"
+                />
+              </div>
+              <button
+                onclick="generateDailyReport()"
+                class="bg-primary hover:bg-primary-600 text-white px-5 py-2 rounded-lg font-medium transition-all"
+              >
+                Generate Report
+              </button>
+            </div>
+          </div>
+
+          <div class="grid grid-cols-1 md:grid-cols-3 gap-6 mb-8">
+            <div class="bg-dark-800 p-6 rounded-xl border border-dark-700">
+              <p class="text-gray-400 text-sm mb-1">Revenue</p>
+              <p class="text-2xl font-bold text-white" id="report-revenue">
+                Rs. 0.00
+              </p>
+            </div>
+            <div class="bg-dark-800 p-6 rounded-xl border border-dark-700">
+              <p class="text-gray-400 text-sm mb-1">Cost of Goods Sold</p>
+              <p class="text-2xl font-bold text-white" id="report-cogs">
+                Rs. 0.00
+              </p>
+            </div>
+            <div class="bg-dark-800 p-6 rounded-xl border border-dark-700">
+              <p class="text-gray-400 text-sm mb-1">Net Profit</p>
+              <p class="text-2xl font-bold text-emerald-400" id="report-profit">
+                Rs. 0.00
+              </p>
+            </div>
+          </div>
+
+          <div class="glass rounded-2xl border border-dark-700 overflow-hidden">
+            <h3
+              class="p-4 font-bold text-lg bg-dark-800/50 border-b border-dark-700"
+            >
+              Sales History
+            </h3>
+            <div class="overflow-x-auto">
+              <table class="w-full text-left border-collapse">
+                <thead
+                  class="bg-dark-800 text-gray-400 text-xs uppercase tracking-wider"
+                >
+                  <tr>
+                    <th class="p-4">Date/Time</th>
+                    <th class="p-4">Type</th>
+                    <th class="p-4">Items</th>
+                    <th class="p-4 text-right">Total</th>
+                  </tr>
+                </thead>
+                <tbody
+                  id="report-sales-body"
+                  class="text-sm divide-y divide-dark-700"
+                >
+                  <!-- Populated by JS -->
+                </tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+      </div>
+    </main>
+
+    <!-- Modals -->
+
+    <!-- Add Book Modal -->
+    <div id="modal-add-book" class="fixed inset-0 z-50 hidden">
+      <div
+        class="absolute inset-0 bg-black/70 backdrop-blur-sm"
+        onclick="closeModal('modal-add-book')"
+        aria-label="Close modal"
+      ></div>
+      <div
+        class="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-full max-w-lg bg-dark-800 rounded-2xl shadow-2xl border border-dark-700 p-6 animate-scale-in"
+      >
+        <h3 class="text-xl font-bold text-white mb-4">Add New Book</h3>
+        <form id="form-add-book" onsubmit="saveBook(event)">
+          <input type="hidden" id="book-id" />
+          <div class="space-y-4">
+            <div>
+              <label
+                class="block text-gray-400 text-xs uppercase font-bold mb-1"
+                for="book-title"
+                >Title</label
+              >
+              <input
+                type="text"
+                id="book-title"
+                required
+                class="w-full bg-dark-900 border border-dark-600 rounded-lg px-4 py-2 text-white focus:border-primary focus:ring-1 focus:ring-primary outline-none"
+              />
+            </div>
+            <div class="grid grid-cols-2 gap-4">
+              <div>
+                <label
+                  class="block text-gray-400 text-xs uppercase font-bold mb-1"
+                  for="book-isbn"
+                  >ISBN</label
+                >
+                <input
+                  type="text"
+                  id="book-isbn"
+                  class="w-full bg-dark-900 border border-dark-600 rounded-lg px-4 py-2 text-white outline-none focus:border-primary"
+                />
+              </div>
+              <div>
+                <label
+                  class="block text-gray-400 text-xs uppercase font-bold mb-1"
+                  for="book-category"
+                  >Category</label
+                >
+                <select
+                  id="book-category"
+                  class="w-full bg-dark-900 border border-dark-600 rounded-lg px-4 py-2 text-white outline-none focus:border-primary"
+                >
+                  <option value="Fiction">Fiction</option>
+                  <option value="Non-Fiction">Non-Fiction</option>
+                  <option value="Education">Education</option>
+                  <option value="Children">Children</option>
+                  <option value="Other">Other</option>
+                </select>
+              </div>
+            </div>
+            <div>
+              <label
+                class="block text-gray-400 text-xs uppercase font-bold mb-1"
+                for="book-author"
+                >Author</label
+              >
+              <input
+                type="text"
+                id="book-author"
+                required
+                class="w-full bg-dark-900 border border-dark-600 rounded-lg px-4 py-2 text-white outline-none focus:border-primary"
+              />
+            </div>
+            <div class="grid grid-cols-2 md:grid-cols-4 gap-4">
+              <div>
+                <label
+                  class="block text-gray-400 text-xs uppercase font-bold mb-1"
+                  for="book-cost"
+                  >Cost Price</label
+                >
+                <input
+                  type="number"
+                  id="book-cost"
+                  required
+                  min="0"
+                  step="0.01"
+                  class="w-full bg-dark-900 border border-dark-600 rounded-lg px-4 py-2 text-white outline-none focus:border-primary"
+                />
+              </div>
+              <div>
+                <label
+                  class="block text-gray-400 text-xs uppercase font-bold mb-1"
+                  for="book-retail"
+                  >Retail Price</label
+                >
+                <input
+                  type="number"
+                  id="book-retail"
+                  required
+                  min="0"
+                  step="0.01"
+                  class="w-full bg-dark-900 border border-dark-600 rounded-lg px-4 py-2 text-white outline-none focus:border-primary"
+                />
+              </div>
+              <div>
+                <label
+                  class="block text-gray-400 text-xs uppercase font-bold mb-1"
+                  for="book-wholesale"
+                  >Wholesale</label
+                >
+                <input
+                  type="number"
+                  id="book-wholesale"
+                  required
+                  min="0"
+                  step="0.01"
+                  class="w-full bg-dark-900 border border-dark-600 rounded-lg px-4 py-2 text-white outline-none focus:border-primary"
+                />
+              </div>
+              <div>
+                <label
+                  class="block text-gray-400 text-xs uppercase font-bold mb-1"
+                  for="book-qty"
+                  >Quantity</label
+                >
+                <input
+                  type="number"
+                  id="book-qty"
+                  required
+                  min="0"
+                  class="w-full bg-dark-900 border border-dark-600 rounded-lg px-4 py-2 text-white outline-none focus:border-primary"
+                />
+              </div>
+            </div>
+          </div>
+          <div class="mt-6 flex justify-end gap-3">
+            <button
+              type="button"
+              onclick="closeModal('modal-add-book')"
+              class="px-4 py-2 rounded-lg text-gray-400 hover:text-white hover:bg-dark-700 transition-colors"
+            >
+              Cancel
+            </button>
+            <button
+              type="submit"
+              class="px-6 py-2 rounded-lg bg-primary hover:bg-primary-600 text-white font-medium shadow-lg shadow-primary/20 transition-all"
+            >
+              Save Book
+            </button>
+          </div>
+        </form>
+      </div>
+    </div>
+
+    <!-- Add Author Modal -->
+    <div id="modal-add-author" class="fixed inset-0 z-50 hidden">
+      <div
+        class="absolute inset-0 bg-black/70 backdrop-blur-sm"
+        onclick="closeModal('modal-add-author')"
+        aria-label="Close modal"
+      ></div>
+      <div
+        class="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-full max-w-md bg-dark-800 rounded-2xl shadow-2xl border border-dark-700 p-6 animate-scale-in"
+      >
+        <h3 class="text-xl font-bold text-white mb-4">Add Author / Supplier</h3>
+        <form id="form-add-author" onsubmit="saveAuthor(event)">
+          <div class="space-y-4">
+            <div>
+              <label
+                class="block text-gray-400 text-xs uppercase font-bold mb-1"
+                for="author-name"
+                >Name</label
+              >
+              <input
+                type="text"
+                id="author-name"
+                required
+                class="w-full bg-dark-900 border border-dark-600 rounded-lg px-4 py-2 text-white focus:border-secondary focus:ring-1 focus:ring-secondary outline-none"
+              />
+            </div>
+            <div>
+              <label
+                class="block text-gray-400 text-xs uppercase font-bold mb-1"
+                for="author-contact"
+                >Contact / Email</label
+              >
+              <input
+                type="text"
+                id="author-contact"
+                class="w-full bg-dark-900 border border-dark-600 rounded-lg px-4 py-2 text-white outline-none focus:border-secondary"
+              />
+            </div>
+          </div>
+          <div class="mt-6 flex justify-end gap-3">
+            <button
+              type="button"
+              onclick="closeModal('modal-add-author')"
+              class="px-4 py-2 rounded-lg text-gray-400 hover:text-white hover:bg-dark-700 transition-colors"
+            >
+              Cancel
+            </button>
+            <button
+              type="submit"
+              class="px-6 py-2 rounded-lg bg-secondary hover:bg-secondary-600 text-white font-medium shadow-lg shadow-secondary/20 transition-all"
+            >
+              Save Author
+            </button>
+          </div>
+        </form>
+      </div>
+    </div>
+
+    <!-- Add Purchase Modal -->
+    <div id="modal-add-purchase" class="fixed inset-0 z-50 hidden">
+      <div
+        class="absolute inset-0 bg-black/70 backdrop-blur-sm"
+        onclick="closeModal('modal-add-purchase')"
+        aria-label="Close modal"
+      ></div>
+      <div
+        class="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-full max-w-2xl bg-dark-800 rounded-2xl shadow-2xl border border-dark-700 p-6 animate-scale-in h-[80vh] flex flex-col"
+      >
+        <h3 class="text-xl font-bold text-white mb-4">New Purchase Order</h3>
+        <form
+          id="form-add-purchase"
+          onsubmit="savePurchase(event)"
+          class="flex-1 flex flex-col min-h-0"
+        >
+          <div class="space-y-4 mb-4">
+            <div>
+              <label
+                class="block text-gray-400 text-xs uppercase font-bold mb-1"
+                for="purchase-author"
+                >Select Author/Supplier</label
+              >
+              <select
+                id="purchase-author"
+                required
+                class="w-full bg-dark-900 border border-dark-600 rounded-lg px-4 py-2 text-white outline-none focus:border-emerald-500"
+              >
+                <!-- Populated -->
+              </select>
+            </div>
+          </div>
+
+          <div
+            class="flex-1 overflow-y-auto mb-4 border border-dark-700 rounded-lg p-2 bg-dark-900/50"
+          >
+            <table class="w-full text-left">
+              <thead
+                class="text-xs text-gray-500 uppercase border-b border-dark-700"
+              >
+                <tr>
+                  <th class="p-2">Book</th>
+                  <th class="p-2 w-20">Qty</th>
+                  <th class="p-2 w-24">Cost (Ea)</th>
+                  <th class="p-2 w-8"></th>
+                </tr>
+              </thead>
+              <tbody id="purchase-items-list">
+                <!-- Dynamic rows -->
+              </tbody>
+            </table>
+            <button
+              type="button"
+              onclick="addPurchaseRow()"
+              class="mt-2 text-emerald-500 hover:text-emerald-400 text-sm font-medium flex items-center gap-1"
+            >
+              <i class="fa-solid fa-plus-circle"></i> Add Item
+            </button>
+          </div>
+
+          <div
+            class="flex justify-between items-center pt-4 border-t border-dark-700"
+          >
+            <div class="text-lg font-bold text-white">
+              Total:
+              <span id="purchase-total-display" class="text-emerald-500"
+                >Rs. 0.00</span
+              >
+            </div>
+            <div class="flex gap-3">
+              <button
+                type="button"
+                onclick="closeModal('modal-add-purchase')"
+                class="px-4 py-2 rounded-lg text-gray-400 hover:text-white hover:bg-dark-700 transition-colors"
+              >
+                Cancel
+              </button>
+              <button
+                type="submit"
+                class="px-6 py-2 rounded-lg bg-emerald-500 hover:bg-emerald-600 text-white font-medium shadow-lg shadow-emerald-500/20 transition-all"
+              >
+                Confirm Purchase
+              </button>
+            </div>
+          </div>
+        </form>
+      </div>
+    </div>
+
+    <!-- Receipt Modal -->
+    <div id="modal-receipt" class="fixed inset-0 z-50 hidden">
+      <div
+        class="absolute inset-0 bg-black/80 backdrop-blur-sm"
+        onclick="closeModal('modal-receipt')"
+        aria-label="Close modal"
+      ></div>
+      <div
+        class="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-full max-w-md bg-white text-black p-6 shadow-2xl animate-scale-in font-mono"
+        id="receipt-content"
+      >
+        <div class="text-center mb-4">
+          <h2 class="font-bold text-xl uppercase">Bookstore One</h2>
+          <p class="text-xs">123, Library Road, Colombo 07</p>
+          <p class="text-xs">Tel: 011-2345678</p>
+          <div class="border-b border-black my-2"></div>
+          <p class="text-xs text-left">Date: <span id="receipt-date"></span></p>
+          <p class="text-xs text-left">
+            Receipt #: <span id="receipt-id"></span>
+          </p>
+          <div class="border-b border-black my-2"></div>
+        </div>
+
+        <div class="text-xs mb-4">
+          <table class="w-full text-left">
+            <thead>
+              <tr>
+                <th class="pb-1">Item</th>
+                <th class="pb-1 text-right">Qty</th>
+                <th class="pb-1 text-right">Price</th>
+                <th class="pb-1 text-right">Amt</th>
+              </tr>
+            </thead>
+            <tbody id="receipt-items">
+              <!-- Items -->
+            </tbody>
+          </table>
+        </div>
+
+        <div class="border-t border-black pt-2 text-xs">
+          <div class="flex justify-between font-bold">
+            <span>Subtotal</span>
+            <span id="receipt-subtotal"></span>
+          </div>
+          <div class="flex justify-between">
+            <span>Discount</span>
+            <span id="receipt-discount"></span>
+          </div>
+          <div class="flex justify-between font-bold text-lg mt-2">
+            <span>TOTAL</span>
+            <span id="receipt-total"></span>
+          </div>
+        </div>
+
+        <div class="text-center mt-6 text-xs">
+          <p>Thank you for your purchase!</p>
+          <p>No refunds.</p>
+        </div>
+
+        <div class="mt-6 flex gap-2 no-print">
+          <button
+            onclick="window.print()"
+            class="flex-1 bg-black text-white py-2 font-sans font-bold hover:bg-gray-800"
+          >
+            Print
+          </button>
+          <button
+            onclick="closeModal('modal-receipt')"
+            class="flex-1 border border-black py-2 font-sans font-bold hover:bg-gray-100"
+          >
+            Close
+          </button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Scripts -->
+    <script src="app.js"></script>
+  </body>
+</html>
